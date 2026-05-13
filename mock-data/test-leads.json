@@ -1,0 +1,56 @@
+[
+  {
+    "name": "Sarah Johnson",
+    "email": "sarah@techstartup.io",
+    "company": "TechStartup",
+    "title": "Head of Operations",
+    "linkedin": "linkedin.com/in/sarahjohnson",
+    "website": "techstartup.io",
+    "source": "Apollo"
+  },
+  {
+    "name": "Mike Chen",
+    "email": "mike.chen@gmail.com",
+    "company": "Mike's Shop",
+    "title": "Owner",
+    "linkedin": "",
+    "website": "",
+    "source": "Manual"
+  },
+  {
+    "name": "Ayana Bekele",
+    "email": "ayana@fintech.co",
+    "company": "FinTech Solutions",
+    "title": "CEO",
+    "linkedin": "linkedin.com/in/ayanabekele",
+    "website": "fintech.co",
+    "source": "LinkedIn"
+  },
+  {
+    "name": "James Rivera",
+    "email": "james.rivera@saas-platform.com",
+    "company": "SaaS Platform Inc",
+    "title": "VP of Sales",
+    "linkedin": "linkedin.com/in/jamesrivera",
+    "website": "saas-platform.com",
+    "source": "Apollo"
+  },
+  {
+    "name": "Invalid Lead",
+    "email": "not-an-email",
+    "company": "Test Corp",
+    "title": "Manager",
+    "linkedin": "",
+    "website": "",
+    "source": "Manual"
+  },
+  {
+    "name": "",
+    "email": "noname@company.com",
+    "company": "Some Company",
+    "title": "Director",
+    "linkedin": "",
+    "website": "",
+    "source": "Manual"
+  }
+]
