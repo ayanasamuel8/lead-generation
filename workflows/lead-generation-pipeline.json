@@ -212,8 +212,9 @@
       "typeVersion": 2,
       "position": [2220, 300],
       "parameters": {
+        "resource": "message",
         "operation": "send",
-        "toEmail": "={{ $json.email }}",
+        "sendTo": "={{ $json.email }}",
         "subject": "={{ $json.emailSubject }}",
         "emailType": "text",
         "message": "={{ $json.emailBody }}",
