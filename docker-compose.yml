@@ -9,6 +9,9 @@ services:
     volumes:
       - n8n_data:/home/node/.n8n
     restart: unless-stopped
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
 
 volumes:
   n8n_data:

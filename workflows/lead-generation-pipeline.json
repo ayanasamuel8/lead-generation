@@ -2,58 +2,44 @@
   "name": "Lead Generation Pipeline",
   "nodes": [
     {
-      "id": "a1b2c3d4-0001-4000-8000-000000000001",
-      "name": "Webhook Trigger",
-      "type": "n8n-nodes-base.webhook",
-      "typeVersion": 2,
-      "position": [240, 300],
       "parameters": {
         "httpMethod": "POST",
         "path": "lead-intake",
         "responseMode": "responseNode",
         "options": {}
-      }
-    },
-    {
-      "id": "a1b2c3d4-0002-4000-8000-000000000002",
-      "name": "Sheet Trigger",
-      "type": "n8n-nodes-base.googleSheetsTrigger",
-      "typeVersion": 4,
-      "position": [240, 520],
-      "parameters": {
-        "sheetName": "Leads",
-        "triggerOn": "rowAdded"
       },
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "GOOGLE_SHEETS_CRED_ID",
-          "name": "Google Sheets OAuth2"
-        }
-      }
+      "id": "be8b0c5f-8cc8-4e76-83d8-4bfdeb55e283",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        832,
+        256
+      ],
+      "webhookId": "67c88162-228f-4ae4-b8fd-ed01afe1995c"
     },
     {
-      "id": "a1b2c3d4-0003-4000-8000-000000000003",
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const lead = $input.item.json.body;\n\nconst required = ['name', 'email', 'company'];\nconst missing = required.filter(f => !lead[f]);\nif (missing.length > 0) {\n  return { json: { ...lead, rejected: true, reason: `Missing: ${missing.join(', ')}` } };\n}\n\nconst emailRegex = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;\nif (!emailRegex.test(lead.email)) {\n  return { json: { ...lead, rejected: true, reason: 'Invalid email format' } };\n}\n\nconst cleaned = {\n  name: lead.name.trim(),\n  firstName: lead.name.trim().split(' ')[0],\n  email: lead.email.toLowerCase().trim(),\n  company: lead.company.trim(),\n  title: lead.title || '',\n  linkedin: lead.linkedin || '',\n  website: lead.website || '',\n  source: lead.source || 'Manual',\n  processedAt: new Date().toISOString(),\n  rejected: false\n};\n\nreturn { json: cleaned };"
+      },
+      "id": "666b9c70-6e05-47d9-9f93-accd5994a1ea",
       "name": "Data Validation & Cleaning",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [460, 300],
-      "parameters": {
-        "mode": "runOnceForEachItem",
-        "jsCode": "const lead = $input.item.json;\n\nconst required = ['name', 'email', 'company'];\nconst missing = required.filter(f => !lead[f]);\nif (missing.length > 0) {\n  return { json: { ...lead, rejected: true, reason: `Missing: ${missing.join(', ')}` } };\n}\n\nconst emailRegex = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;\nif (!emailRegex.test(lead.email)) {\n  return { json: { ...lead, rejected: true, reason: 'Invalid email format' } };\n}\n\nconst cleaned = {\n  name: lead.name.trim(),\n  firstName: lead.name.trim().split(' ')[0],\n  email: lead.email.toLowerCase().trim(),\n  company: lead.company.trim(),\n  title: lead.title || '',\n  linkedin: lead.linkedin || '',\n  website: lead.website || '',\n  source: lead.source || 'Manual',\n  processedAt: new Date().toISOString(),\n  rejected: false\n};\n\nreturn { json: cleaned };"
-      }
+      "position": [
+        1056,
+        352
+      ]
     },
     {
-      "id": "a1b2c3d4-0004-4000-8000-000000000004",
-      "name": "Validation Gate",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2,
-      "position": [680, 300],
       "parameters": {
         "conditions": {
           "options": {
             "caseSensitive": true,
             "leftValue": "",
-            "typeValidation": "strict"
+            "typeValidation": "strict",
+            "version": 1
           },
           "conditions": [
             {
@@ -69,78 +55,79 @@
           "combinator": "and"
         },
         "options": {}
-      }
+      },
+      "id": "54416d85-d4b6-4e5f-8595-7c0cc155562a",
+      "name": "Validation Gate",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1248,
+        352
+      ]
     },
     {
-      "id": "a1b2c3d4-0005-4000-8000-000000000005",
-      "name": "Company Research",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4,
-      "position": [900, 300],
       "parameters": {
         "method": "POST",
-        "url": "https://api.anthropic.com/v1/messages",
-        "authentication": "predefinedCredentialType",
-        "nodeCredentialType": "httpHeaderAuth",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
             {
-              "name": "anthropic-version",
-              "value": "2023-06-01"
-            },
-            {
-              "name": "content-type",
+              "name": "Content-Type",
               "value": "application/json"
             }
           ]
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"model\": \"claude-opus-4-6\",\n  \"max_tokens\": 500,\n  \"messages\": [{\n    \"role\": \"user\",\n    \"content\": \"Research this company and return ONLY a JSON object (no markdown, no explanation) with these fields: companySize (estimated employees as number), industry (string), isTechCompany (boolean), recentFunding (boolean, true if funded in last 2 years), techStack (array of up to 5 technologies), oneLinerSummary (1 sentence about what they do). Company: {{ $json.company }}, Website: {{ $json.website }}\"\n  }]\n}",
+        "jsonBody": "={\n  \"model\": \"llama-3.3-70b-versatile\",\n  \"max_tokens\": 500,\n  \"temperature\": 0.3,\n  \"response_format\": {\"type\": \"json_object\"},\n  \"messages\": [{\n    \"role\": \"user\",\n    \"content\": \"Research this company and return ONLY a JSON object with these fields: companySize (estimated employees as number), industry (string), isTechCompany (boolean), recentFunding (boolean, true if funded in last 2 years), techStack (array of up to 5 technologies), oneLinerSummary (1 sentence about what they do). Company: {{ $json.company }}, Website: {{ $json.website }}\"\n  }]\n}",
         "options": {}
       },
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "ANTHROPIC_CRED_ID",
-          "name": "Anthropic API"
-        }
-      }
+      "id": "13a7c009-b0c0-4e58-ae83-0e6551a5ab13",
+      "name": "Company Research",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        1440,
+        336
+      ]
     },
     {
-      "id": "a1b2c3d4-0006-4000-8000-000000000006",
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\n// Groq/OpenAI format\nconst text = response.choices[0].message.content;\n\nlet research = {};\ntry {\n  research = JSON.parse(text);\n} catch(e) {\n  research = {\n    companySize: 50,\n    industry: 'Unknown',\n    isTechCompany: false,\n    recentFunding: false,\n    techStack: [],\n    oneLinerSummary: 'Company information unavailable'\n  };\n}\n\nconst lead = $('Data Validation & Cleaning').first().json;\nreturn [{ json: { ...lead, research } }];"
+      },
+      "id": "44d307c6-275d-4627-9bda-bdc30946bb5f",
       "name": "Parse Research Response",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1120, 300],
-      "parameters": {
-        "mode": "runOnceForAllItems",
-        "jsCode": "const response = $input.first().json;\nconst text = response.content[0].text;\n\nlet research = {};\ntry {\n  const jsonMatch = text.match(/\\{[\\s\\S]*\\}/);\n  if (jsonMatch) {\n    research = JSON.parse(jsonMatch[0]);\n  }\n} catch(e) {\n  research = {\n    companySize: 50,\n    industry: 'Unknown',\n    isTechCompany: false,\n    recentFunding: false,\n    techStack: [],\n    oneLinerSummary: 'Company information unavailable'\n  };\n}\n\nconst lead = $('Data Validation & Cleaning').first().json;\nreturn [{ json: { ...lead, research } }];"
-      }
+      "position": [
+        1616,
+        336
+      ]
     },
     {
-      "id": "a1b2c3d4-0007-4000-8000-000000000007",
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\nconst lead = data;\nconst research = data.research || {};\n\nlet score = 0;\nconst reasons = [];\n\n// Company size 10-200: +20\nif (research.companySize >= 10 && research.companySize <= 200) {\n  score += 20;\n  reasons.push('+20 company size 10-200');\n}\n\n// Tech company: +15\nif (research.isTechCompany) {\n  score += 15;\n  reasons.push('+15 tech company');\n}\n\n// Decision maker title: +25\nconst title = (lead.title || '').toLowerCase();\nconst dmKeywords = ['head', 'vp', 'vice president', 'ceo', 'cto', 'coo', 'founder', 'director', 'chief'];\nif (dmKeywords.some(k => title.includes(k))) {\n  score += 25;\n  reasons.push('+25 decision maker title');\n}\n\n// Recent funding: +20\nif (research.recentFunding) {\n  score += 20;\n  reasons.push('+20 recent funding');\n}\n\n// Valid LinkedIn: +10\nif (lead.linkedin && lead.linkedin.includes('linkedin.com')) {\n  score += 10;\n  reasons.push('+10 has LinkedIn');\n}\n\n// Business email domain: +10\nconst personalDomains = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com'];\nconst emailDomain = lead.email.split('@')[1];\nif (!personalDomains.includes(emailDomain)) {\n  score += 10;\n  reasons.push('+10 business email');\n}\n\nconst tier = score >= 70 ? 'Hot' : score >= 40 ? 'Warm' : 'Cold';\n\nreturn [{\n  json: {\n    ...lead,\n    score,\n    tier,\n    scoreReasons: reasons.join(', ')\n  }\n}];"
+      },
+      "id": "d3c0423e-8094-4d1f-8151-5cace0915f32",
       "name": "Lead Scoring",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1340, 300],
-      "parameters": {
-        "mode": "runOnceForAllItems",
-        "jsCode": "const data = $input.first().json;\nconst lead = data;\nconst research = data.research || {};\n\nlet score = 0;\nconst reasons = [];\n\n// Company size 10-200: +20\nif (research.companySize >= 10 && research.companySize <= 200) {\n  score += 20;\n  reasons.push('+20 company size 10-200');\n}\n\n// Tech company: +15\nif (research.isTechCompany) {\n  score += 15;\n  reasons.push('+15 tech company');\n}\n\n// Decision maker title: +25\nconst title = (lead.title || '').toLowerCase();\nconst dmKeywords = ['head', 'vp', 'vice president', 'ceo', 'cto', 'coo', 'founder', 'director', 'chief'];\nif (dmKeywords.some(k => title.includes(k))) {\n  score += 25;\n  reasons.push('+25 decision maker title');\n}\n\n// Recent funding: +20\nif (research.recentFunding) {\n  score += 20;\n  reasons.push('+20 recent funding');\n}\n\n// Valid LinkedIn: +10\nif (lead.linkedin && lead.linkedin.includes('linkedin.com')) {\n  score += 10;\n  reasons.push('+10 has LinkedIn');\n}\n\n// Business email domain: +10\nconst personalDomains = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com'];\nconst emailDomain = lead.email.split('@')[1];\nif (!personalDomains.includes(emailDomain)) {\n  score += 10;\n  reasons.push('+10 business email');\n}\n\nconst tier = score >= 70 ? 'Hot' : score >= 40 ? 'Warm' : 'Cold';\n\nreturn [{\n  json: {\n    ...lead,\n    score,\n    tier,\n    scoreReasons: reasons.join(', ')\n  }\n}];"
-      }
+      "position": [
+        1808,
+        336
+      ]
     },
     {
-      "id": "a1b2c3d4-0008-4000-8000-000000000008",
-      "name": "Score Filter",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2,
-      "position": [1560, 300],
       "parameters": {
         "conditions": {
           "options": {
             "caseSensitive": true,
             "leftValue": "",
-            "typeValidation": "strict"
+            "typeValidation": "strict",
+            "version": 1
           },
           "conditions": [
             {
@@ -156,85 +143,77 @@
           "combinator": "and"
         },
         "options": {}
-      }
+      },
+      "id": "0a2a9b1b-76e1-4b30-b0c0-57ebceb3d37e",
+      "name": "Score Filter",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1968,
+        336
+      ]
     },
     {
-      "id": "a1b2c3d4-0009-4000-8000-000000000009",
-      "name": "Email Generation",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4,
-      "position": [1780, 300],
       "parameters": {
         "method": "POST",
-        "url": "https://api.anthropic.com/v1/messages",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "httpHeaderAuth",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
             {
-              "name": "anthropic-version",
-              "value": "2023-06-01"
-            },
-            {
-              "name": "content-type",
+              "name": "Content-Type",
               "value": "application/json"
             }
           ]
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"model\": \"claude-opus-4-6\",\n  \"max_tokens\": 400,\n  \"messages\": [{\n    \"role\": \"user\",\n    \"content\": \"Write a personalized B2B cold email. Return ONLY a JSON object with 'subject' and 'body' fields. Rules: max 150 words, opens with specific company observation, connects to pain point, introduces our automation service as solution, ends with 15-min call CTA, never sounds like a template, uses first name. Lead: {{ $json.firstName }} {{ $json.name }} at {{ $json.company }}, Title: {{ $json.title }}, Company summary: {{ $json.research.oneLinerSummary }}, Industry: {{ $json.research.industry }}\"\n  }]\n}",
+        "jsonBody": "={\n  \"model\": \"llama-3.3-70b-versatile\",\n  \"max_tokens\": 400,\n  \"temperature\": 0.7,\n  \"response_format\": {\"type\": \"json_object\"},\n  \"messages\": [{\n    \"role\": \"user\",\n    \"content\": \"Write a personalized B2B cold email. Return ONLY a JSON object with 'subject' and 'body' fields. Rules: max 150 words, opens with specific company observation, connects to pain point, introduces our automation service as solution, ends with 15-min call CTA, never sounds like a template, uses first name. Lead: {{ $json.firstName }} at {{ $json.company }}, Title: {{ $json.title }}, Company summary: {{ $json.research.oneLinerSummary }}, Industry: {{ $json.research.industry }}\"\n  }]\n}",
         "options": {}
       },
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "ANTHROPIC_CRED_ID",
-          "name": "Anthropic API"
-        }
-      }
+      "id": "49879392-4982-4ccc-8f1d-5b123bf05c5e",
+      "name": "Email Generation",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        2176,
+        320
+      ]
     },
     {
-      "id": "a1b2c3d4-0010-4000-8000-000000000010",
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\n// Groq/OpenAI format\nconst text = response.choices[0].message.content;\n\nlet email = { subject: '', body: '' };\ntry {\n  email = JSON.parse(text);\n} catch(e) {\n  const lead = $('Lead Scoring').first().json;\n  email = {\n    subject: `Quick question about ${lead.company}`,\n    body: `Hi ${lead.firstName},\\n\\nI came across ${lead.company} and thought there might be a great fit for our automation services.\\n\\nWould you be open to a 15-min call this week?\\n\\nBest`\n  };\n}\n\nconst lead = $('Lead Scoring').first().json;\nreturn [{ json: { ...lead, emailSubject: email.subject, emailBody: email.body } }];"
+      },
+      "id": "4c98131a-aac5-4c0c-81da-207bf326d2a1",
       "name": "Parse Email Response",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [2000, 300],
-      "parameters": {
-        "mode": "runOnceForAllItems",
-        "jsCode": "const response = $input.first().json;\nconst text = response.content[0].text;\n\nlet email = { subject: '', body: '' };\ntry {\n  const jsonMatch = text.match(/\\{[\\s\\S]*\\}/);\n  if (jsonMatch) email = JSON.parse(jsonMatch[0]);\n} catch(e) {\n  const lead = $('Lead Scoring').first().json;\n  email = {\n    subject: `Quick question about ${lead.company}`,\n    body: `Hi ${lead.firstName},\\n\\nI came across ${lead.company} and thought there might be a great fit for our automation services.\\n\\nWould you be open to a 15-min call this week?\\n\\nBest`\n  };\n}\n\nconst lead = $('Lead Scoring').first().json;\nreturn [{ json: { ...lead, emailSubject: email.subject, emailBody: email.body } }];"
-      }
+      "position": [
+        2384,
+        320
+      ]
     },
     {
-      "id": "a1b2c3d4-0011-4000-8000-000000000011",
+      "parameters": {
+        "operation": "send",
+        "sendTo": "={{ $('Parse Email Response').first().json.email }}",
+        "subject": "={{ $('Parse Email Response').first().json.emailSubject }}",
+        "emailType": "text",
+        "message": "={{ $('Parse Email Response').first().json.emailBody }}",
+        "options": {}
+      },
+      "id": "8afcca38-83fc-4d5b-ae44-216702ef88e4",
       "name": "Send Email",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2,
-      "position": [2220, 300],
-      "parameters": {
-        "resource": "message",
-        "operation": "send",
-        "sendTo": "={{ $json.email }}",
-        "subject": "={{ $json.emailSubject }}",
-        "emailType": "text",
-        "message": "={{ $json.emailBody }}",
-        "options": {
-          "bccList": "logs@yourdomain.com"
-        }
-      },
-      "credentials": {
-        "gmailOAuth2": {
-          "id": "GMAIL_CRED_ID",
-          "name": "Gmail OAuth2"
-        }
-      }
+      "position": [
+        2592,
+        320
+      ]
     },
     {
-      "id": "a1b2c3d4-0012-4000-8000-000000000012",
-      "name": "Log to CRM Sheet",
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4,
-      "position": [2440, 300],
       "parameters": {
         "operation": "appendOrUpdate",
         "documentId": {
@@ -251,49 +230,158 @@
           "mappingMode": "defineBelow",
           "value": {
             "Timestamp": "={{ new Date().toISOString() }}",
-            "Name": "={{ $json.name }}",
-            "Email": "={{ $json.email }}",
-            "Company": "={{ $json.company }}",
-            "Title": "={{ $json.title }}",
-            "Score": "={{ $json.score }}",
-            "Tier": "={{ $json.tier }}",
-            "ScoreReasons": "={{ $json.scoreReasons }}",
-            "EmailSubject": "={{ $json.emailSubject }}",
-            "Status": "Sent",
-            "FollowUp1": "",
-            "FollowUp2": "",
-            "ResearchSummary": "={{ $json.research.oneLinerSummary }}",
-            "Source": "={{ $json.source }}"
+            "Name": "={{ $('Parse Email Response').first().json.name }}",
+            "Email": "={{ $('Parse Email Response').first().json.email }}",
+            "Company": "={{ $('Parse Email Response').first().json.company }}",
+            "Title": "={{ $('Parse Email Response').first().json.title }}",
+            "Score": "={{ $('Parse Email Response').first().json.score }}",
+            "Tier": "={{ $('Parse Email Response').first().json.tier }}",
+            "ScoreReasons": "={{ $('Parse Email Response').first().json.scoreReasons }}",
+            "EmailSubject": "={{ $('Parse Email Response').first().json.emailSubject }}",
+            "Status": "Sent"
           },
-          "matchingColumns": ["Email"],
-          "schema": []
+          "matchingColumns": [
+            "Email"
+          ],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company",
+              "displayName": "Company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Title",
+              "displayName": "Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Score",
+              "displayName": "Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Tier",
+              "displayName": "Tier",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ScoreReasons",
+              "displayName": "ScoreReasons",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "EmailSubject",
+              "displayName": "EmailSubject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "FollowUp1",
+              "displayName": "FollowUp1",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "FollowUp2",
+              "displayName": "FollowUp2",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
         },
-        "options": {}
-      },
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "GOOGLE_SHEETS_CRED_ID",
-          "name": "Google Sheets OAuth2"
+        "options": {
+          "useAppend": true
         }
-      }
+      },
+      "id": "2cc67966-d217-48ae-b3c9-6004e87eeee4",
+      "name": "Log to CRM Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        2784,
+        320
+      ]
     },
     {
-      "id": "a1b2c3d4-0013-4000-8000-000000000013",
-      "name": "Hot Lead Check",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2,
-      "position": [2660, 300],
       "parameters": {
         "conditions": {
           "options": {
             "caseSensitive": true,
             "leftValue": "",
-            "typeValidation": "strict"
+            "typeValidation": "strict",
+            "version": 1
           },
           "conditions": [
             {
               "id": "cond-003",
-              "leftValue": "={{ $json.tier }}",
+              "leftValue": "={{ $('Lead Scoring').first().json.tier }}",
               "rightValue": "Hot",
               "operator": {
                 "type": "string",
@@ -304,32 +392,36 @@
           "combinator": "and"
         },
         "options": {}
-      }
+      },
+      "id": "0e5e6179-c573-423e-8353-177b794c9165",
+      "name": "Hot Lead Check",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2976,
+        320
+      ]
     },
     {
-      "id": "a1b2c3d4-0014-4000-8000-000000000014",
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "=🔥 HOT LEAD DETECTED\n\n👤 {{ $('Lead Scoring').first().json.name }} — {{ $('Lead Scoring').first().json.title }}\n🏢 {{ $('Lead Scoring').first().json.company }} ({{ $('Lead Scoring').first().json.research.industry }}, ~{{ $('Lead Scoring').first().json.research.companySize }} employees)\n📧 {{ $('Lead Scoring').first().json.email }}\n📊 Score: {{ $('Lead Scoring').first().json.score }}/100\n✅ {{ $('Lead Scoring').first().json.scoreReasons }}\n\nEmail sent ✅ — Follow up manually if no reply in 48h.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "eb24df0d-9984-4b30-a93b-58a557830657",
       "name": "Hot Lead Alert",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1,
-      "position": [2880, 300],
-      "parameters": {
-        "chatId": "={{ $vars.TELEGRAM_CHAT_ID }}",
-        "text": "=🔥 HOT LEAD DETECTED\n\n👤 {{ $json.name }} — {{ $json.title }}\n🏢 {{ $json.company }} ({{ $json.research.industry }}, ~{{ $json.research.companySize }} employees)\n📧 {{ $json.email }}\n📊 Score: {{ $json.score }}/100\n✅ {{ $json.scoreReasons }}\n\nEmail sent ✅ — Follow up manually if no reply in 48h.",
-        "additionalFields": {}
-      },
-      "credentials": {
-        "telegramApi": {
-          "id": "TELEGRAM_CRED_ID",
-          "name": "Telegram Bot"
-        }
-      }
+      "position": [
+        3136,
+        208
+      ]
     },
     {
-      "id": "a1b2c3d4-0015-4000-8000-000000000015",
-      "name": "Log Rejected Lead",
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4,
-      "position": [900, 520],
       "parameters": {
         "operation": "append",
         "documentId": {
@@ -352,23 +444,70 @@
             "Reason": "={{ $json.reason }}"
           },
           "matchingColumns": [],
-          "schema": []
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company",
+              "displayName": "Company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Reason",
+              "displayName": "Reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
         },
-        "options": {}
-      },
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "GOOGLE_SHEETS_CRED_ID",
-          "name": "Google Sheets OAuth2"
+        "options": {
+          "useAppend": true
         }
-      }
-    },
-    {
-      "id": "a1b2c3d4-0016-4000-8000-000000000016",
-      "name": "Log Skipped Lead",
+      },
+      "id": "6e589835-fb2a-4525-95a7-89815da38641",
+      "name": "Log Rejected Lead",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4,
-      "position": [1780, 520],
+      "position": [
+        1440,
+        544
+      ]
+    },
+    {
       "parameters": {
         "operation": "append",
         "documentId": {
@@ -393,43 +532,183 @@
             "Status": "Skipped"
           },
           "matchingColumns": [],
-          "schema": []
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company",
+              "displayName": "Company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Title",
+              "displayName": "Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Score",
+              "displayName": "Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Tier",
+              "displayName": "Tier",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ScoreReasons",
+              "displayName": "ScoreReasons",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "EmailSubject",
+              "displayName": "EmailSubject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "FollowUp1",
+              "displayName": "FollowUp1",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "FollowUp2",
+              "displayName": "FollowUp2",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
         },
-        "options": {}
-      },
-      "credentials": {
-        "googleSheetsOAuth2Api": {
-          "id": "GOOGLE_SHEETS_CRED_ID",
-          "name": "Google Sheets OAuth2"
+        "options": {
+          "useAppend": true
         }
-      }
+      },
+      "id": "8cc97b46-393c-490d-8882-24d702e286d8",
+      "name": "Log Skipped Lead",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        2176,
+        528
+      ]
     },
     {
-      "id": "a1b2c3d4-0017-4000-8000-000000000017",
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'processed', lead: $('Parse Email Response').first().json.name, email: $('Parse Email Response').first().json.email, tier: $('Parse Email Response').first().json.tier, score: $('Parse Email Response').first().json.score }) }}",
+        "options": {}
+      },
+      "id": "c79deafa-3490-4879-9610-64dedb7a3728",
       "name": "Respond to Webhook",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1,
-      "position": [2880, 520],
+      "position": [
+        3312,
+        336
+      ]
+    },
+    {
       "parameters": {
-        "respondWith": "json",
-        "responseBody": "={\n  \"status\": \"processed\",\n  \"lead\": \"{{ $json.name }}\",\n  \"email\": \"{{ $json.email }}\",\n  \"tier\": \"{{ $json.tier }}\",\n  \"score\": {{ $json.score }}\n}",
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": "={{ \"Leads\" }}",
+        "event": "rowAdded",
         "options": {}
-      }
+      },
+      "id": "d785efa6-62fb-4e94-b1b2-82538b894f7d",
+      "name": "Sheet Trigger",
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        832,
+        432
+      ],
+      "disabled": true
     }
   ],
   "connections": {
     "Webhook Trigger": {
-      "main": [
-        [
-          {
-            "node": "Data Validation & Cleaning",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Sheet Trigger": {
       "main": [
         [
           {
@@ -592,27 +871,23 @@
           }
         ]
       ]
-    }
-  },
-  "active": false,
-  "settings": {
-    "executionOrder": "v1",
-    "saveManualExecutions": true,
-    "callerPolicy": "workflowsFromSameOwner",
-    "errorWorkflow": ""
-  },
-  "staticData": null,
-  "tags": [
-    {
-      "name": "lead-generation"
     },
-    {
-      "name": "outreach"
+    "Sheet Trigger": {
+      "main": [
+        [
+          {
+            "node": "Data Validation & Cleaning",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
-  ],
-  "pinData": {},
-  "versionId": "v1.0.0",
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
   "meta": {
-    "instanceId": "lead-gen-pipeline-v1"
+    "templateCredsSetupCompleted": false
   }
 }
