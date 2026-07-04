@@ -1,6 +1,14 @@
 # AI-Powered Lead Generation Pipeline
 
-Fully automated B2B lead generation and personalized outreach using n8n + Claude AI. Ingests raw leads, enriches them with AI research, scores by 6 buying signals, generates hyper-personalized cold emails, sends them, logs everything to a CRM sheet, and fires a hot-lead alert in real time.
+![n8n](https://img.shields.io/badge/n8n-self--hosted-EA4B71?logo=n8n&logoColor=white)
+![Groq](https://img.shields.io/badge/Groq-LLaMA_3.3_70B-F55036?logo=groq&logoColor=white)
+![Google Sheets](https://img.shields.io/badge/Google_Sheets-CRM-34A853?logo=googlesheets&logoColor=white)
+![Gmail](https://img.shields.io/badge/Gmail-outreach-EA4335?logo=gmail&logoColor=white)
+![Telegram](https://img.shields.io/badge/Telegram-alerts-2CA5E0?logo=telegram&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-scoring_engine-F7DF1E?logo=javascript&logoColor=black)
+![License](https://img.shields.io/badge/license-MIT-blue)
+
+Fully automated B2B lead generation and personalized outreach using n8n + Groq AI. Ingests raw leads, enriches them with AI research, scores by 6 buying signals, generates hyper-personalized cold emails, sends them, logs everything to a CRM sheet, and fires a hot-lead alert in real time.
 
 ## What it does
 
